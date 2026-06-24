@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vida — Manguezal (Raízes)</title>
+  <style>
+    /* Remove default margins so the canvas fills the window */
+    html, body { height: 100%; margin: 0; background: #0b1a00; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Sketch em p5.js que desenha raízes/lianas de mangue -->
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.6.0/lib/p5.min.js"></script>
+  <script>
+let raizes = [];
+let maxRaizes = 350; // Mantém um limite saudável para densidade focada
+let corFundo;
+let corMangue;
+
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  
+  corFundo = color(11, 26, 0);      // Fundo escuro, tom de água salobra de manguezal
+  corMangue = color(128, 85, 4);    // Marrom mais denso e lenhoso
+  
+  background(corFundo);
+  
+  // Começamos o ecossistema com brotos no topo/meio, prontos para descer e se espalhar
+  for (let i = 0; i < 4; i++) {
+    raizes.push({
+      x: random(width * 0.3, width * 0.7), // Concentrados mais ao centro horizontal
+      y: height * 0.2,                     // Começam na parte superior
+      angulo: random(PI * 0.25, PI * 0.75), // Apontados majoritariamente para baixo
+      velocidade: random(0.4, 0.8),         // CRESCIMENTO BEM DEVAGAR (menos de 1 pixel por frame)
+      tamanho: 16                           // Troncos iniciais robustos
+    });
+  }
+}
+
+function draw() {
+  let novasRaizes = [];
+
+  for (let i = 0; i < raizes.length; i++) {
+    let r = raizes[i];
+
+    // 1. DESENHA O RASTRO LENHOSO
+    noStroke();
+    // Tons orgânicos com opacidade suave para construir a textura de casca sobreposta
+    fill(red(corMangue) + random(-15, 15), green(corMangue) + random(-10, 10), blue(corMangue) - 10, 140);
+    ellipse(r.x, r.y, r.tamanho);
+
+    // 2. MOVIMENTAÇÃO PAUSADA E INFLUÊNCIA DA GRAVIDADE
+    // Curvas mais suaves e menos caóticas (passo de 0.08 para comportamento sinuoso lento)
+    r.angulo += random(-0.08, 0.08); 
+    
+    // Efeito biológico: Puxa sutilmente a direção da raiz para baixo (atração pelo solo)
+    let forçaGravidade = 0.005;
+    r.angulo = lerp(r.angulo, PI/2, forçaGravidade); 
+
+    r.x += cos(r.angulo) * r.velocidade;
+    r.y += sin(r.angulo) * r.velocidade;
+
+    // O tamanho diminui muito lentamente para criar estruturas longas e imponentes
+    if (r.tamanho > 1.2) {
+      r.tamanho *= 0.998;  
+    }
+
+    // 3. COMPORTAMENTO NAS BORDAS: Fixação no Solo
+    let margem = 20;
+    // Se atingir o fundo (lodo), simula a fixação e gera gavinhas horizontais
+    if (r.y > height - margem) {
+      r.angulo = random(PI, TWO_PI); // Força a subir ou ir para os lados
+      r.tamanho = min(r.tamanho * 1.2, 6);
+    }
+    // Se bater nas laterais, desvia suavemente de volta
+    if (r.x < margem || r.x > width - margem) {
+      r.angulo = atan2(height/2 - r.y, width/2 - r.x);
+    }
+
+    // 4. RAMIFICAÇÃO ESTRUTURADA (Estilo Arquitetura de Árvore)
+    // Apenas 1% de chance de se dividir por frame para que o crescimento seja paciente
+    if (raizes.length + novasRaizes.length < maxRaizes) {
+      if (random(1) < 0.012) {
+        novasRaizes.push({
+          x: r.x,
+          y: r.y,
+          // Cria ângulos bem abertos (característicos das raízes escoras do mangue)
+          angulo: r.angulo + random([-0.6, 0.6]), 
+          velocidade: r.velocidade * random(0.9, 1.1),
+          tamanho: r.tamanho * 0.8
+        });
+        
+        // O galho original tenciona ligeiramente para o lado oposto
+        r.angulo += random(-0.2, 0.2);
+      }
+    }
+    
+    novasRaizes.push(r);
+  }
+
+  raizes = novasRaizes;
+}
+
+// Interação: Clique para plantar um novo nó de raiz densa exatamente onde preferir
+function mousePressed() {
+  for (let i = 0; i < 3; i++) {
+    raizes.push({
+      x: mouseX,
+      y: mouseY,
+      angulo: random(TWO_PI),
+      velocidade: random(0.4, 0.7),
+      tamanho: 12
+    });
+  }
+}
+
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  background(corFundo);
+}
+  </script>
+</body>
+</html>
